@@ -2,7 +2,7 @@ import cv2
 import numpy as np 
 import streamlit as st
 from tensorflow.keras.applications.mobilenet_v2 import (
-    mobilenet_v2,
+    MobileNetV2,
     preprocess_input,
     decode_predictions
 )
@@ -12,7 +12,7 @@ from PIL import Image
 #mobilenet_v2 = lightweight model, convolutional neural network( allows to look at images and classify them into categories)
 
 def load_model():
-    model = mobilenet_v2(weights='imagenet') 
+    model = MobileNetV2(weights='imagenet') 
     return model 
 
 def preprocess_image(image):
@@ -33,3 +33,36 @@ def classify_image(model, image):
     except Exception as e:
         st.error(f"Error during image classification: {e}")
         return None
+
+def main():
+    st.set_page_config(page_title="AI Image Classifier", page_icon="🖼", layout = "centered")
+    st.title("AI Image Classifier")
+    st.write("Upload an image, and let AI classify it for you!")
+
+    @st.cache_resource
+    def load_cache_model():
+        return load_model() #caching the model so it doesn't reload every time the user uploads a new image
+
+    model = load_cache_model()
+
+    uploaded_file = st.file_uploader("Choose an image", type = ["jpg", "png"])
+
+    if uploaded_file is not None: 
+        image = st.image(
+            uploaded_file, caption="Uploaded Image", use_container_width=True #displays the uploaded image
+        )
+        btn = st.button("Classify Image")
+        if btn:
+            with st.spinner("Analyzing..."): #loading icon
+                image = Image.open(uploaded_file)
+                predictions = classify_image(model,image)
+
+                if predictions:
+                    st.subheader("Predictions:")
+                    for _, label,score in predictions:
+                        st.write(f"**{label}**: {score:.2%}") #.2% = converts to percentage w 2dp
+
+
+
+if __name__ == "__main__":
+    main()
